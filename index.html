@@ -10,7 +10,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap">
 <style>
 :root{--g:#155724;--g2:#1e7a33;--bg:#f4f6f4;--card:#fff;--tx:#1f2a22;--mu:#6c7a70;--bd:#dfe6e0;--hl:#e4f4e7;--fs:28px}
-@media(prefers-color-scheme:dark){:root{--g:#1e7a33;--g2:#2a9a43;--bg:#111713;--card:#1a221c;--tx:#e8efe9;--mu:#93a29a;--bd:#2a362d;--hl:#1f3a27}}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="sepia"]){--g:#1e7a33;--g2:#2a9a43;--bg:#111713;--card:#1a221c;--tx:#e8efe9;--mu:#93a29a;--bd:#2a362d;--hl:#1f3a27}}
+:root[data-theme="dark"]{--g:#1e7a33;--g2:#2a9a43;--bg:#111713;--card:#1a221c;--tx:#e8efe9;--mu:#93a29a;--bd:#2a362d;--hl:#1f3a27}
+:root[data-theme="sepia"]{--g:#3e5c3a;--g2:#4e7349;--bg:#f4ecd8;--card:#fbf6e9;--tx:#3b2f20;--mu:#7a6a55;--bd:#e2d5bc;--hl:#ebe0c6}
 *{box-sizing:border-box}
 html{scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,sans-serif}
@@ -27,6 +29,12 @@ body:not(.reading) #rd,body:not(.reading) .pl,body:not(.reading) #bBack{display:
 #chip,#resume{display:none;margin-bottom:10px}
 #resume{border-color:var(--g2);background:var(--hl)}
 #resume .t small{color:var(--tx);opacity:.8}
+#bmBox{display:none;margin-bottom:12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+#bmBox .bm-h{font-size:.85rem;font-weight:600;color:var(--mu);margin-bottom:8px}
+.bm-list{display:flex;flex-wrap:wrap;gap:6px}
+.bm-item{display:inline-flex;align-items:center;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--bg)}
+.bm-item button{border:0;border-radius:0;background:transparent;padding:5px 9px;font-size:.88rem}
+.bm-item .bm-del{color:var(--mu);border-left:1px solid var(--bd);padding:5px 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .c{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;border-radius:14px;width:100%}
 .c .no{flex:none;width:38px;height:38px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:600;font-size:.9rem}
@@ -41,6 +49,11 @@ body:not(.reading) #rd,body:not(.reading) .pl,body:not(.reading) #bBack{display:
 .bs{text-align:center;font-family:'Amiri','Scheherazade New','Noto Naskh Arabic',serif;font-size:calc(var(--fs) + 2px);line-height:2;margin:6px 0}
 .ay{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
 .ay.on{background:var(--hl);border-color:var(--g2)}
+.ay[hidden]{display:none}
+.ay-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.ay-act{display:flex;gap:4px}
+.ay-act button{padding:3px 8px;font-size:.82rem;border-radius:8px;background:transparent;color:var(--mu)}
+.ay-act button.saved{color:var(--g2);border-color:var(--g2);background:var(--hl)}
 .n{display:inline-block;min-width:28px;text-align:center;font-size:.78rem;color:#fff;background:var(--g2);border-radius:12px;padding:0 8px}
 .ar{font-family:'Amiri','Scheherazade New','Noto Naskh Arabic',serif;direction:rtl;text-align:right;font-size:var(--fs);line-height:2.1}
 .az{margin-top:6px}
@@ -48,6 +61,9 @@ body:not(.reading) #rd,body:not(.reading) .pl,body:not(.reading) #bBack{display:
 .snav{display:flex;justify-content:space-between;gap:10px;margin:18px 0 8px}
 .snav button{flex:1}
 .snav button:disabled{opacity:.45;cursor:default}
+#sqWrap{display:none;margin:8px 0}
+#sqWrap input{width:100%;font-size:.95rem;padding:9px 14px;border-radius:12px}
+#sqInfo{font-size:.84rem;color:var(--mu);margin-top:4px;display:none}
 #msg{text-align:center;color:var(--mu);padding:40px 10px}
 .retry{margin-top:12px}
 #rd{padding-bottom:170px}
@@ -64,6 +80,8 @@ body:not(.reading) #rd,body:not(.reading) .pl,body:not(.reading) #bBack{display:
 #sp .h{display:flex;justify-content:space-between;align-items:center}
 #sp label{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:.95rem}
 #sp select{flex:1}
+#toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:.88rem;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:.95}
 </style>
 </head>
 <body>
@@ -77,11 +95,13 @@ body:not(.reading) #rd,body:not(.reading) .pl,body:not(.reading) #bBack{display:
   <div class="sr"><input id="q" placeholder="Surə axtar: ad, nömrə və ya 2:255" autocomplete="off"></div>
   <button id="chip" class="c p"></button>
   <button id="resume" class="c"></button>
+  <div id="bmBox"><div class="bm-h">Saxlanılan ayələr</div><div id="bmList" class="bm-list"></div></div>
   <div id="grid" class="grid"><div id="msg">Yüklənir…</div></div>
 </div>
 
 <div class="wrap" id="rd">
   <div id="msg2"></div>
+  <div id="sqWrap"><input id="sq" placeholder="Bu surədə axtar: söz və ya ayə nömrəsi" autocomplete="off"><div id="sqInfo"></div></div>
   <div id="list" class="v-both"></div>
 </div>
 
@@ -112,6 +132,13 @@ body:not(.reading) #rd,body:not(.reading) .pl,body:not(.reading) #bBack{display:
 
 <div id="sheet"><div id="sp">
   <div class="h"><b>Ayarlar</b><button id="sx">✕ Bağla</button></div>
+  <label>Tema
+    <select id="theme">
+      <option value="auto">Sistem</option>
+      <option value="light">Açıq</option>
+      <option value="dark">Qaranlıq</option>
+      <option value="sepia">Sepia</option>
+    </select></label>
   <label>Tərcümə
     <select id="tr">
       <option value="az.musayev">Əlixan Musayev</option>
@@ -137,6 +164,7 @@ body:not(.reading) #rd,body:not(.reading) .pl,body:not(.reading) #bBack{display:
   <label><input type="checkbox" id="oRep"> Ayəni təkrarla</label>
   <label><input type="checkbox" id="oScr" checked> Oxunan ayəyə avtomatik sürüş</label>
 </div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <audio id="au"></audio><audio id="pre" preload="auto" style="display:none"></audio>
 
 <script>
@@ -151,7 +179,7 @@ const AZF={"1":"001.el-Fatihe.mp3","2":"002.el-Beqere.mp3","3":"003.Ali-Imran.mp
 
 const surahCache=new Map();
 let M=[],curSi=-1,curAyahs=[],curAi=0,playing=false,token=0,openToken=0,homeY=0;
-let azSi=-1,azTry=0,azPendingSeek=0;
+let azSi=-1,azTry=0,azPendingSeek=0,toastT=0;
 
 const store={
   get(k){try{return localStorage.getItem(k)}catch(e){return null}},
@@ -160,7 +188,76 @@ const store={
 const arName=s=>s.name.replace('سُورَةُ ','').replace('سورة ','');
 const rev=s=>s.revelationType==='Meccan'?'Məkkə':'Mədinə';
 
+function showToast(msg){
+  const el=$('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.classList.remove('show'),1800);
+}
+
+function applyTheme(t){
+  const root=document.documentElement;
+  if(t==='auto')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',t);
+  const mc=document.querySelector('meta[name="theme-color"]');
+  if(mc){
+    const col=t==='sepia'?'#3e5c3a':(t==='dark'?'#1e7a33':'#155724');
+    mc.setAttribute('content',col);
+  }
+}
+
+function getBookmarks(){
+  try{
+    const a=JSON.parse(store.get('bms')||'[]');
+    return Array.isArray(a)?a:[];
+  }catch(e){return []}
+}
+function saveBookmarks(list){store.set('bms',JSON.stringify(list))}
+function toggleBookmark(si,ai){
+  const key=`${si}:${ai}`;
+  let bms=getBookmarks();
+  const has=bms.includes(key);
+  if(has)bms=bms.filter(x=>x!==key);
+  else bms.unshift(key);
+  saveBookmarks(bms);
+  drawBookmarks();
+  const btn=document.querySelector(`[data-bm="${ai}"]`);
+  if(btn&&curSi===si){btn.textContent=has?'☆':'★';btn.classList.toggle('saved',!has)}
+  showToast(has?'Əlfəcindən silindi':'Əlfəcinə əlavə olundu');
+}
+function drawBookmarks(){
+  const box=$('bmBox'),list=$('bmList');
+  const bms=getBookmarks().filter(k=>{
+    const [s,a]=k.split(':').map(Number);
+    return M[s]&&a>=0&&a<M[s].numberOfAyahs;
+  });
+  if(!bms.length){box.style.display='none';return}
+  box.style.display='block';
+  list.innerHTML=bms.map(k=>{
+    const [s,a]=k.split(':').map(Number);
+    return `<span class="bm-item"><button data-bm-go="${k}">★ ${NM[s]} ${s+1}:${a+1}</button><button class="bm-del" data-bm-del="${k}" aria-label="Sil">✕</button></span>`;
+  }).join('');
+}
+
+async function copyAyah(ai){
+  const a=curAyahs[ai];
+  if(!a||curSi<0)return;
+  const text=`${a.ar}\n\n${a.az}\n(${NM[curSi]} surəsi, ${curSi+1}:${a.n})`;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+    }else{
+      const ta=document.createElement('textarea');
+      ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
+    }
+    showToast('Ayə kopyalandı');
+  }catch(e){showToast('Kopyalamaq alınmadı')}
+}
+
 function restoreSettings(){
+  const theme=store.get('theme')||'auto';
+  $('theme').value=theme;applyTheme(theme);
   const rec=store.get('rec');if(rec)$('rec').value=rec;
   const tr=store.get('tr');if(tr)$('tr').value=tr;
   const view=store.get('view')||'both';
@@ -199,6 +296,59 @@ function drawResume(){
   el.innerHTML=`<span class="no">▶</span><span class="t"><b>Qaldığın yerdən davam et</b><small>${NM[pos.si]} surəsi · ${pos.si+1}:${pos.ai+1}</small></span>`;
 }
 
+function parseHash(){
+  const h=location.hash.replace(/^#/,'').trim();
+  if(!h)return null;
+  const m=h.match(/^(\d+)(?::(\d+))?$/);
+  if(!m)return null;
+  const si=+m[1]-1,ai=m[2]?+m[2]-1:0;
+  if(si<0||si>=M.length)return null;
+  if(ai<0||ai>=M[si].numberOfAyahs)return {si,ai:0,hasAyah:false};
+  return {si,ai,hasAyah:Boolean(m[2])};
+}
+
+function syncHash(si,ai,push){
+  const target=ai>0?`#${si+1}:${ai+1}`:`#${si+1}`;
+  if(location.hash===target)return;
+  try{
+    if(push)history.pushState({si,ai},'',target);
+    else history.replaceState({si,ai},'',target);
+  }catch(e){}
+}
+
+function updateMediaSession(mode){
+  if(!('mediaSession' in navigator))return;
+  try{
+    if(mode==='ar'&&curSi>=0&&curAyahs[curAi]){
+      const recSel=$('rec');
+      const recName=recSel.options[recSel.selectedIndex]?.text||'Qari';
+      navigator.mediaSession.metadata=new MediaMetadata({
+        title:`${NM[curSi]} surəsi · ${curSi+1}:${curAyahs[curAi].n}`,
+        artist:recName,
+        album:'Qurani-Kərim'
+      });
+      navigator.mediaSession.setActionHandler('play',()=>{if(!playing)toggle()});
+      navigator.mediaSession.setActionHandler('pause',()=>{if(playing)pause()});
+      navigator.mediaSession.setActionHandler('previoustrack',()=>go(curAi-1));
+      navigator.mediaSession.setActionHandler('nexttrack',()=>go(curAi+1));
+      navigator.mediaSession.setActionHandler('seekbackward',null);
+      navigator.mediaSession.setActionHandler('seekforward',null);
+    }else if(mode==='az'&&azSi>=0){
+      navigator.mediaSession.metadata=new MediaMetadata({
+        title:`${NM[azSi]} surəsi (Azərbaycanca)`,
+        artist:'Qurani-Kərim',
+        album:'Azərbaycanca səsli tərcümə'
+      });
+      navigator.mediaSession.setActionHandler('play',()=>azA.play().catch(()=>{}));
+      navigator.mediaSession.setActionHandler('pause',()=>azA.pause());
+      navigator.mediaSession.setActionHandler('previoustrack',null);
+      navigator.mediaSession.setActionHandler('nexttrack',null);
+      navigator.mediaSession.setActionHandler('seekbackward',()=>{azA.currentTime=Math.max(0,azA.currentTime-15)});
+      navigator.mediaSession.setActionHandler('seekforward',()=>{azA.currentTime=Math.min(azA.duration||1e9,azA.currentTime+15)});
+    }
+  }catch(e){}
+}
+
 async function init(){
   restoreSettings();
   try{
@@ -208,7 +358,10 @@ async function init(){
     if(!json.data)throw new Error('Invalid data');
     M=json.data;
     drawResume();
+    drawBookmarks();
     drawGrid();
+    const h=parseHash();
+    if(h)openSurah(h.si,h.ai,h.hasAyah,false,false);
   }catch(e){
     $('grid').innerHTML='<div id="msg">İnternet bağlantısı lazımdır. Yoxlayıb yenidən cəhd edin.<br><button class="retry" id="bRetryHome">Yenidən cəhd et</button></div>';
     $('bRetryHome').onclick=init;
@@ -226,6 +379,22 @@ function drawGrid(){
     if(!q||m||t.includes(q))h+=`<button class="c" data-s="${i}"><span class="no">${s.number}</span><span class="t"><b>${NM[i]} surəsi</b><small>${rev(s)} · ${s.numberOfAyahs} ayə${AZF[s.number]?' · 🎧 Azərbaycanca səs':''}</small></span><span class="aa">${arName(s)}</span></button>`;
   });
   $('grid').innerHTML=h||'<div id="msg">Tapılmadı</div>';
+}
+
+function filterSurah(){
+  const q=$('sq').value.trim().toLowerCase();
+  const info=$('sqInfo');
+  if(!curAyahs.length)return;
+  let shown=0;
+  curAyahs.forEach((a,ai)=>{
+    const el=$('g'+ai);
+    if(!el)return;
+    const match=!q||String(a.n)===q||a.az.toLowerCase().includes(q)||a.ar.includes(q);
+    el.hidden=!match;
+    if(match)shown++;
+  });
+  if(q){info.style.display='block';info.textContent=`${shown} ayə tapıldı`}
+  else info.style.display='none';
 }
 
 async function loadSurah(si){
@@ -247,34 +416,40 @@ async function loadSurah(si){
 }
 
 function renderSurah(si,ayahs){
-  const s=M[si];
+  const s=M[si],bms=new Set(getBookmarks());
   let h=`<section class="sur" id="s${si}"><div class="sh" data-si="${si}"><small>${s.number}. ${NM[si]} surəsi · ${rev(s)} · ${s.numberOfAyahs} ayə</small><div class="a">${arName(s)}</div><button data-ps="${si}">▶ Ərəbcə dinlə</button>${AZF[s.number]?` <button data-az="${si}">🎧 Azərbaycanca dinlə</button>`:''}</div>`;
   if(si!==0&&si!==8)h+=`<div class="bs">${BSM}</div>`;
   ayahs.forEach((a,ai)=>{
-    h+=`<div class="ay" id="g${ai}" data-ai="${ai}"><span class="n">${s.number}:${a.n}</span><div class="ar">${a.ar}</div><div class="az">${a.az}</div></div>`;
+    const saved=bms.has(`${si}:${ai}`);
+    h+=`<div class="ay" id="g${ai}" data-ai="${ai}"><div class="ay-top"><span class="n">${s.number}:${a.n}</span><span class="ay-act"><button type="button" data-bm="${ai}" class="${saved?'saved':''}" title="Əlfəcin" aria-label="Əlfəcin">${saved?'★':'☆'}</button><button type="button" data-cp="${ai}" title="Kopyala" aria-label="Kopyala">Kopyala</button></span></div><div class="ar">${a.ar}</div><div class="az">${a.az}</div></div>`;
   });
   h+=`<div class="snav"><button data-nav="${si-1}"${si===0?' disabled':''}>← ${si>0?NM[si-1]:'Əvvəlki'}</button><button data-nav="${si+1}"${si===M.length-1?' disabled':''}>${si<M.length-1?NM[si+1]:'Növbəti'} →</button></div></section>`;
   $('list').innerHTML=h;
+  $('sqWrap').style.display='block';
+  $('sq').value='';$('sqInfo').style.display='none';
 }
 
-async function openSurah(si,ai=0,scrollToAyah=false,autoPlay=false){
+async function openSurah(si,ai=0,scrollToAyah=false,autoPlay=false,pushHistory=true){
   if(si<0||si>=M.length)return;
-  if(!document.body.classList.contains('reading')){
+  const entering=!document.body.classList.contains('reading');
+  if(entering){
     homeY=window.scrollY;
     document.body.classList.add('reading');
   }
   const req=++openToken;
   killAudio();playing=false;$('play').textContent='▶ Dinlə';
   $('ttl').textContent=NM[si]+' surəsi';
+  $('sqWrap').style.display='none';
   $('msg2').innerHTML='<div id="msg">Surə yüklənir…</div>';
   $('list').innerHTML='';
+  if(pushHistory)syncHash(si,ai,entering);
   try{
     const ayahs=await loadSurah(si);
     if(req!==openToken)return;
     $('msg2').innerHTML='';
     curSi=si;curAyahs=ayahs;curAi=Math.max(0,Math.min(ayahs.length-1,ai));
     renderSurah(si,ayahs);
-    mark(false);
+    mark(false,false);
     if(scrollToAyah){
       const el=$('g'+curAi);
       if(el)el.scrollIntoView({block:'center'});
@@ -283,15 +458,19 @@ async function openSurah(si,ai=0,scrollToAyah=false,autoPlay=false){
   }catch(e){
     if(req!==openToken)return;
     $('msg2').innerHTML='<div id="msg">Surə yüklənə bilmədi. İnterneti yoxlayın.<br><button class="retry" id="bRetrySurah">Yenidən cəhd et</button></div>';
-    $('bRetrySurah').onclick=()=>openSurah(si,ai,scrollToAyah,autoPlay);
+    $('bRetrySurah').onclick=()=>openSurah(si,ai,scrollToAyah,autoPlay,false);
   }
 }
 
-function back(){
+function back(fromPop=false){
   openToken++;
   document.body.classList.remove('reading');
   $('ttl').textContent='Qurani-Kərim';
   drawResume();
+  drawBookmarks();
+  if(!fromPop&&location.hash){
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  }
   window.scrollTo(0,homeY);
 }
 
@@ -300,12 +479,15 @@ function setNow(){
   $('now').textContent=`${NM[curSi]} surəsi · ${curSi+1}:${curAyahs[curAi].n}`;
 }
 
-function mark(scroll){
+function mark(scroll,updateUrl=true){
   document.querySelectorAll('.ay.on').forEach(e=>e.classList.remove('on'));
   const e=$('g'+curAi);
   if(e){e.classList.add('on');if(scroll&&$('oScr').checked)e.scrollIntoView({behavior:'smooth',block:'center'})}
   setNow();
-  if(curSi>=0)store.set('last',`${curSi}:${curAi}`);
+  if(curSi>=0){
+    store.set('last',`${curSi}:${curAi}`);
+    if(updateUrl)syncHash(curSi,curAi,false);
+  }
 }
 
 function fmt(x){x=Math.floor(x||0);const h=Math.floor(x/3600),m=Math.floor(x%3600/60),sec=x%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(sec).padStart(2,'0')}
@@ -332,6 +514,7 @@ function azStart(si){
   azA.playbackRate=+$('azspd').value;
   $('azp').style.display='grid';
   azA.play().catch(()=>{});
+  updateMediaSession('az');
   azUi();
 }
 
@@ -348,7 +531,8 @@ azA.ontimeupdate=()=>{
   if(azSi>=0&&azA.currentTime>0)store.set('az'+azSi,Math.floor(azA.currentTime));
 };
 azA.onended=()=>{if(azSi>=0)store.set('az'+azSi,0);azUi()};
-azA.onplay=azA.onpause=azUi;
+azA.onplay=()=>{azUi();updateMediaSession('az')};
+azA.onpause=azUi;
 azA.onerror=()=>{
   const c=azCands(azSi);
   if(azTry<c.length-1){azTry++;azA.src=AUDIO_BASE+encodeURIComponent(c[azTry]);azA.play().catch(()=>{});return}
@@ -363,12 +547,13 @@ function play(ai){
   if(curSi<0||ai<0||ai>=curAyahs.length)return;
   killAudio();azA.pause();azUi();token++;const t=token;
   playing=true;curAi=ai;$('play').textContent='⏸ Fasilə';mark(true);
+  updateMediaSession('ar');
   const a=curAyahs[ai];
   const next=()=>{
     if(t!==token)return;
     if($('oRep').checked)play(ai);
     else if(ai<curAyahs.length-1)play(ai+1);
-    else if(curSi<M.length-1)openSurah(curSi+1,0,false,true);
+    else if(curSi<M.length-1)openSurah(curSi+1,0,false,true,false);
     else{playing=false;$('play').textContent='▶ Dinlə'}
   };
   au.src=a.au;au.playbackRate=+$('spd').value;
@@ -386,7 +571,7 @@ function pause(){
 
 function toggle(){
   if(playing)return pause();
-  if(au.src&&!au.ended&&curSi>=0){playing=true;$('play').textContent='⏸ Fasilə';au.play().catch(()=>play(curAi))}
+  if(au.src&&!au.ended&&curSi>=0){playing=true;$('play').textContent='⏸ Fasilə';updateMediaSession('ar');au.play().catch(()=>play(curAi))}
   else play(curAi);
 }
 
@@ -394,17 +579,26 @@ function go(ai){
   if(curSi<0)return;
   const w=playing;
   if(ai<0){
-    if(curSi>0)openSurah(curSi-1,M[curSi-1].numberOfAyahs-1,true,w);
+    if(curSi>0)openSurah(curSi-1,M[curSi-1].numberOfAyahs-1,true,w,false);
     return;
   }
   if(ai>=curAyahs.length){
-    if(curSi<M.length-1)openSurah(curSi+1,0,false,w);
+    if(curSi<M.length-1)openSurah(curSi+1,0,false,w,false);
     return;
   }
   curAi=ai;
   if(w)play(curAi);
   else{killAudio();au.removeAttribute('src');$('bar').value=0;mark(true)}
 }
+
+window.addEventListener('popstate',()=>{
+  const h=parseHash();
+  if(!h){
+    if(document.body.classList.contains('reading'))back(true);
+  }else{
+    openSurah(h.si,h.ai,h.hasAyah,false,false);
+  }
+});
 
 $('grid').onclick=e=>{
   const b=e.target.closest('[data-s]');
@@ -414,13 +608,27 @@ $('resume').onclick=()=>{
   const el=$('resume');
   if(el.dataset.si!==undefined)openSurah(+el.dataset.si,+el.dataset.ai,true,false);
 };
+$('bmList').onclick=e=>{
+  const del=e.target.closest('[data-bm-del]');
+  if(del){
+    const [s,a]=del.dataset.bmDel.split(':').map(Number);
+    toggleBookmark(s,a);
+    return;
+  }
+  const goBtn=e.target.closest('[data-bm-go]');
+  if(goBtn){
+    const [s,a]=goBtn.dataset.bmGo.split(':').map(Number);
+    openSurah(s,a,true,false);
+  }
+};
 $('chip').onclick=()=>{
   const [s,a]=$('chip').dataset.go.split(':').map(Number);
   if(!M[s-1]||a<1||a>M[s-1].numberOfAyahs){alert('Belə ayə yoxdur');return}
   openSurah(s-1,a-1,true,false);
 };
 $('q').oninput=drawGrid;
-$('bBack').onclick=back;
+$('sq').oninput=filterSurah;
+$('bBack').onclick=()=>back(false);
 $('azplay').onclick=()=>azA.paused?azA.play():azA.pause();
 $('azb').onclick=()=>{azA.currentTime=Math.max(0,azA.currentTime-15)};
 $('azf').onclick=()=>{azA.currentTime=Math.min(azA.duration||1e9,azA.currentTime+15)};
@@ -430,19 +638,30 @@ $('azx').onclick=()=>{azA.pause();azA.removeAttribute('src');azA.load();azSi=-1;
 $('bSet').onclick=()=>$('sheet').classList.add('open');
 $('sx').onclick=()=>$('sheet').classList.remove('open');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('open')};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet').classList.remove('open')});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('sheet').classList.remove('open');return}
+  const tag=(e.target&&e.target.tagName)||'';
+  if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'||$('sheet').classList.contains('open'))return;
+  if(!document.body.classList.contains('reading'))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  else if(e.key==='ArrowRight'){e.preventDefault();go(curAi+1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();go(curAi-1)}
+});
 $('play').onclick=toggle;
 $('pa').onclick=()=>go(curAi-1);
 $('na').onclick=()=>go(curAi+1);
-$('ps').onclick=()=>{if(curSi<0)return;if(curAi>0)go(0);else if(curSi>0)openSurah(curSi-1,0,false,playing)};
-$('ns').onclick=()=>{if(curSi>=0&&curSi<M.length-1)openSurah(curSi+1,0,false,playing)};
+$('ps').onclick=()=>{if(curSi<0)return;if(curAi>0)go(0);else if(curSi>0)openSurah(curSi-1,0,false,playing,false)};
+$('ns').onclick=()=>{if(curSi>=0&&curSi<M.length-1)openSurah(curSi+1,0,false,playing,false)};
 $('bar').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
 $('list').onclick=e=>{
-  const nav=e.target.closest('[data-nav]');if(nav&&!nav.disabled){openSurah(+nav.dataset.nav,0,false,false);return}
+  const bm=e.target.closest('[data-bm]');if(bm){e.stopPropagation();toggleBookmark(curSi,+bm.dataset.bm);return}
+  const cp=e.target.closest('[data-cp]');if(cp){e.stopPropagation();copyAyah(+cp.dataset.cp);return}
+  const nav=e.target.closest('[data-nav]');if(nav&&!nav.disabled){openSurah(+nav.dataset.nav,0,false,false,false);return}
   const z=e.target.closest('[data-az]');if(z){azStart(+z.dataset.az);return}
   const b=e.target.closest('[data-ps]');if(b){play(0);return}
   const c=e.target.closest('.ay');if(c)play(+c.dataset.ai);
 };
+$('theme').onchange=e=>{store.set('theme',e.target.value);applyTheme(e.target.value)};
 $('view').onchange=e=>{store.set('view',e.target.value);$('list').className='v-'+e.target.value};
 $('fs').oninput=e=>{store.set('fs',e.target.value);document.documentElement.style.setProperty('--fs',e.target.value+'px')};
 $('spd').onchange=e=>{store.set('spd',e.target.value);au.playbackRate=+e.target.value};
@@ -463,6 +682,7 @@ $('tr').onchange=async e=>{
   try{
     curAyahs=await loadSurah(curSi);
     curAyahs.forEach((a,k)=>{const el=$('g'+k);if(el)el.querySelector('.az').textContent=a.az});
+    filterSurah();
   }catch(err){alert('Tərcümə dəyişdirilə bilmədi. İnterneti yoxlayın.')}
 };
 init();
