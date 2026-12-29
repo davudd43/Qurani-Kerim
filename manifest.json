@@ -1,0 +1,19 @@
+{
+  "name": "Qurani-Kərim",
+  "short_name": "Qurani-Kərim",
+  "description": "Qurani-Kərim oxumaq və Azərbaycanca/ərəbcə dinləmək üçün sadə veb tətbiq.",
+  "lang": "az",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f4",
+  "theme_color": "#155724",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
